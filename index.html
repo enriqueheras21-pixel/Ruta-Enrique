@@ -206,7 +206,7 @@
   const svcOf = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v54';
+  const APP_VERSION = 'v55';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const NOTE_CHIPS = ['bodega', 'carga de pedido mayorista', 'despacho pedido mayorista', 'llegada estacionamiento', 'dejar en conserjer\u00eda', 'mercado libre env\u00edo'];
@@ -2187,6 +2187,13 @@
         rows.push([first + i, [S(1, `${weekday(k)} ${dd.getDate()}-${pad(dd.getMonth() + 1)}`, 4), N(2, +dkm.toFixed(1)), N(3, ds.length, 10), N(4, ds.reduce((a, d) => a + d.stops.length, 0), 10),
           N(5, +(dmin / 60).toFixed(2)), N(6, +f.litros.toFixed(1)), N(7, Math.round(f.pesos), 11), N(8, ds.reduce((a, d) => a + d.ok, 0), 10), N(9, ds.reduce((a, d) => a + d.ko, 0), 10), odoKm(k) != null ? N(10, +odoKm(k).toFixed(1)) : S(10, '', 4)]]);
       });
+      // Fila de TOTAL al final de la tabla (semanal o mensual)
+      { let tk = 0, tr = 0, tp = 0, tm = 0, tl = 0, tg = 0, tok = 0, tko = 0, to = 0, hasO = false;
+        days.forEach(k => { const ds = byDay[k], dkm = ds.reduce((a, d) => a + d.km, 0), f = fuelOf(dkm, vehDay(k).kmL);
+          tk += dkm; tr += ds.length; tp += ds.reduce((a, d) => a + d.stops.length, 0); tm += ds.reduce((a, d) => a + d.min, 0); tl += f.litros; tg += f.pesos;
+          tok += ds.reduce((a, d) => a + d.ok, 0); tko += ds.reduce((a, d) => a + d.ko, 0); if (odoKm(k) != null) { to += odoKm(k); hasO = true; } });
+        rows.push([first + days.length, [S(1, periodo === 'Semanal' ? 'TOTAL SEMANAL' : periodo === 'Mensual' ? 'TOTAL MENSUAL' : 'TOTAL', 2), N(2, +tk.toFixed(1), 12), N(3, tr, 13), N(4, tp, 13), N(5, +(tm / 60).toFixed(2), 12),
+          N(6, +tl.toFixed(1), 12), N(7, Math.round(tg), 14), N(8, tok, 13), N(9, tko, 13), hasO ? N(10, +to.toFixed(1), 12) : S(10, '', 2)]]); }
       chart = mk3([{ t: 'Distancia total', km: kmReal, color: '1A73E8' }], 'Distancia total');   // semanal/mensual: 3 barras simples (sin acumulativo)
       const [sa, sb] = span || [dates[0], dates[dates.length - 1]], hoyS = dayStr(0);
       const iso = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
@@ -2292,7 +2299,7 @@ ${chart.series.map((s, i) => s.line ? '' : ser(i, s)).join('')}
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1A73E8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F0FE"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9EC2F5"/></left><right style="thin"><color rgb="FF9EC2F5"/></right><top style="thin"><color rgb="FF9EC2F5"/></top><bottom style="thin"><color rgb="FF9EC2F5"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="12">
+<cellXfs count="15">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
@@ -2305,6 +2312,9 @@ ${chart.series.map((s, i) => s.line ? '' : ser(i, s)).join('')}
 <xf numFmtId="1" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left"/></xf>
 <xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="1" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="165" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
 </cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
     const files = [
       ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
