@@ -206,7 +206,7 @@
   const svcOf = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v52';
+  const APP_VERSION = 'v53';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const NOTE_CHIPS = ['bodega', 'carga de pedido mayorista', 'despacho pedido mayorista', 'llegada estacionamiento', 'dejar en conserjer\u00eda', 'mercado libre env\u00edo'];
@@ -231,7 +231,29 @@
     ['Santiago', -33.4489, -70.6693], ['Talagante', -33.665, -70.930], ['Tiltil', -33.083, -70.928],
     ['Vitacura', -33.390, -70.590],
   ];
+  // Comunas de otras regiones (ciudades principales) para viajes fuera de Santiago
+  const COMUNAS_REG = [
+    ['Arica', -18.478, -70.312], ['Iquique', -20.214, -70.152], ['Alto Hospicio', -20.270, -70.100], ['Antofagasta', -23.650, -70.400],
+    ['Calama', -22.456, -68.926], ['Copiap\u00f3', -27.366, -70.332], ['Vallenar', -28.576, -70.759], ['La Serena', -29.904, -71.249],
+    ['Coquimbo', -29.953, -71.343], ['Ovalle', -30.601, -71.199], ['Illapel', -31.633, -71.166], ['Los Vilos', -31.911, -71.512],
+    ['Valpara\u00edso', -33.047, -71.612], ['Vi\u00f1a del Mar', -33.024, -71.552], ['Conc\u00f3n', -32.923, -71.519], ['Quilpu\u00e9', -33.048, -71.442],
+    ['Villa Alemana', -33.044, -71.373], ['Limache', -32.985, -71.276], ['Quillota', -32.880, -71.249], ['La Calera', -32.787, -71.191],
+    ['Llay-Llay', -32.840, -70.960], ['San Felipe', -32.750, -70.725], ['Los Andes', -32.834, -70.598], ['Casablanca', -33.319, -71.411],
+    ['Algarrobo', -33.363, -71.672], ['El Quisco', -33.398, -71.695], ['Cartagena', -33.553, -71.606], ['San Antonio', -33.593, -71.621],
+    ['Graneros', -34.065, -70.727], ['Rancagua', -34.170, -70.744], ['Machal\u00ed', -34.180, -70.650], ['Rengo', -34.403, -70.858],
+    ['San Fernando', -34.584, -70.989], ['Santa Cruz', -34.639, -71.365], ['Pichilemu', -34.387, -72.003], ['Curic\u00f3', -34.983, -71.239],
+    ['Talca', -35.427, -71.655], ['Constituci\u00f3n', -35.333, -72.412], ['Linares', -35.846, -71.593], ['Cauquenes', -35.967, -72.322],
+    ['San Carlos', -36.425, -71.958], ['Chill\u00e1n', -36.607, -72.103], ['Concepci\u00f3n', -36.827, -73.050], ['Talcahuano', -36.725, -73.117],
+    ['San Pedro de la Paz', -36.843, -73.110], ['Coronel', -37.030, -73.157], ['Los \u00c1ngeles', -37.470, -72.354], ['Temuco', -38.739, -72.598],
+    ['Padre Las Casas', -38.766, -72.598], ['Villarrica', -39.285, -72.228], ['Puc\u00f3n', -39.282, -71.954], ['Valdivia', -39.814, -73.246],
+    ['Osorno', -40.574, -73.133], ['Puerto Varas', -41.319, -72.985], ['Puerto Montt', -41.469, -72.942], ['Ancud', -41.869, -73.828],
+    ['Castro', -42.480, -73.762], ['Coyhaique', -45.571, -72.068], ['Punta Arenas', -53.163, -70.917],
+  ];
+  const RM_SET = new Set(COMUNAS.map(([n]) => n));
+  COMUNAS.push(...COMUNAS_REG);
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const inRM = p => !!p && (p.comuna ? RM_SET.has(p.comuna) : (p.lat != null && p.lat >= -33.95 && p.lat <= -32.90 && p.lng >= -71.75 && p.lng <= -69.95));
+  const isRegional = n => !!n && !RM_SET.has(n);
   const COMUNA = Object.fromEntries(COMUNAS.map(([n, lat, lng]) => [n, { lat, lng }]));
   const COMUNA_BY_NORM = Object.fromEntries(COMUNAS.map(([n]) => [norm(n), n]));
   const COMUNAS_BY_LEN = COMUNAS.map(([n]) => n).sort((a, b) => b.length - a.length);
@@ -299,7 +321,10 @@
   }
   function findComuna(text) {
     const t = norm(text);
-    for (const n of COMUNAS_BY_LEN) { const k = norm(n); if (new RegExp('(^|[^a-z])' + k.replace(/ /g, '\\s+') + '($|[^a-z])').test(t)) return n; }
+    for (const n of COMUNAS_BY_LEN) {
+      const k = norm(n).replace(/ /g, '\\s+');
+      if (RM_SET.has(n) ? new RegExp('(^|[^a-z])' + k + '($|[^a-z])').test(t) : new RegExp('(^|,)\\s*' + k + '\\s*$').test(t)) return n;
+    }
     return '';
   }
   const fullAddress = s => [s.address, s.comuna].filter(Boolean).join(', ');
@@ -329,9 +354,10 @@
   ];
   const expand = s => ABBR.reduce((t, [re, rep]) => t.replace(re, rep), s);
   const stripType = s => s.replace(/^(avenida|calle|pasaje|camino)\s+/i, '');
-  async function photon(q, signal) {
-    const c = ui.lastPos || { lat: -33.45, lng: -70.62 };   // prioriza lo cercano a donde estas
-    const data = await fetchJson(`${PHOTON}?q=${encodeURIComponent(q)}&limit=12&bbox=${BBOX}&lat=${c.lat}&lon=${c.lng}`, 8000, signal);
+  // near: punto de otra regi\u00f3n (si no, se busca solo en la Regi\u00f3n Metropolitana)
+  async function photon(q, signal, near) {
+    const c = near || ui.lastPos || { lat: -33.45, lng: -70.62 };   // prioriza lo cercano a donde estas
+    const data = await fetchJson(`${PHOTON}?q=${encodeURIComponent(q)}&limit=12${near ? '' : `&bbox=${BBOX}`}&lat=${c.lat}&lon=${c.lng}`, 8000, signal);
     return (data.features || []).map(f => {
       const p = f.properties || {}, [lng, lat] = f.geometry.coordinates, isRoad = p.osm_key === 'highway';
       const poi = !isRoad && !!p.name && p.type !== 'street' && p.osm_key !== 'place' && p.osm_key !== 'boundary';
@@ -347,8 +373,8 @@
       return { street: f.street || f.name, house: f.housenumber || '', comuna: comunaFrom(f) };
     } catch { return null; }
   }
-  async function nominatim(q, signal) {
-    const data = await fetchJson(`${NOMINATIM}?format=jsonv2&addressdetails=1&countrycodes=cl&limit=6&bounded=1&viewbox=-71.75,-32.90,-69.95,-34.30&accept-language=es&q=${encodeURIComponent(q)}`, 8000, signal);
+  async function nominatim(q, signal, near) {
+    const data = await fetchJson(`${NOMINATIM}?format=jsonv2&addressdetails=1&countrycodes=cl&limit=6${near ? '' : '&bounded=1&viewbox=-71.75,-32.90,-69.95,-34.30'}&accept-language=es&q=${encodeURIComponent(q)}`, 8000, signal);
     return (data || []).map(r => {
       const a = r.address || {};
       const p = { city: a.city || a.town || a.municipality, county: a.county, district: a.suburb || a.city_district, locality: a.village };
@@ -357,14 +383,14 @@
   }
   // Si se escribe "nombre del local + direccion" (ej. "la fiambreria pedro torres 1227") y no hay resultados,
   // se prueba quitando palabras del comienzo: lo quitado pasa a ser el nombre del local.
-  async function searchAddress(raw, signal) {
-    const res = await searchAddress1(raw, signal);
+  async function searchAddress(raw, signal, hint) {
+    const res = await searchAddress1(raw, signal, hint);
     if (res.length) return res;
     const words = raw.trim().split(/\s+/);
     for (let k = 1; k <= Math.min(4, words.length - 2); k++) {
       const rest = words.slice(k).join(' ');
       if (!/[a-z\u00e0-\u00ff]{3,}/i.test(rest)) break;
-      const r2 = await searchAddress1(rest, signal);
+      const r2 = await searchAddress1(rest, signal, hint);
       if (r2.length) {
         const name = words.slice(0, k).join(' ').replace(/(^|\s)\S/g, m => m.toUpperCase());
         return r2.map(x => ({ ...x, place: x.place || name, needAddr: false, poi: true }));
@@ -372,18 +398,24 @@
     }
     return [];
   }
-  async function searchAddress1(raw, signal) {
+  async function searchAddress1(raw, signal, hint) {
+    // Otra regi\u00f3n: si se escribi\u00f3 ", Rancagua" al final o se eligi\u00f3 una comuna de otra regi\u00f3n
+    const typed = findComuna(raw), reg = isRegional(typed) ? typed : (isRegional(hint) ? hint : '');
+    const near = reg ? COMUNA[reg] : null;
+    if (reg && typed !== reg) raw = `${raw}, ${reg}`;
     const { street, num } = parseQuery(raw);
     const ex = expand(street), bare = stripType(ex);
-    const withNum = s => (num ? `${s} ${num}` : s);
+    const withNum = s => (num ? (s.includes(',') ? s.replace(/\s*,/, ` ${num},`) : `${s} ${num}`) : s);
     const queries = [...new Set([withNum(street), withNum(ex), withNum(bare), bare].map(s => s.trim()).filter(Boolean))];
     const safe = p => p.catch(e => { if (e.name === 'AbortError') throw e; return []; });
-    let all = (await Promise.all(queries.map(q => safe(photon(q, signal))))).flat();
-    if (!all.length) all = (await Promise.all([withNum(ex), bare].map(q => safe(nominatim(q, signal))))).flat();
+    let all = (await Promise.all(queries.map(q => safe(photon(q, signal, near))))).flat();
+    if (!all.length) all = (await Promise.all([withNum(ex), bare].map(q => safe(nominatim(q, signal, near))))).flat();
+    // Nada en Santiago: se busca en todo Chile (sale con el nombre de su ciudad)
+    if (!all.length && !near) all = (await Promise.all([withNum(ex), bare].map(q => safe(photon(q, signal, { lat: -33.45, lng: -70.62 }))))).flat().filter(r => r.comuna ? isRegional(r.comuna) : !inRM(r));
     const out = [], seen = new Set();
     // Palabras importantes de la calle escrita (sin "avenida", "calle", "de", "las"...)
     const STOP = new Set(['avenida', 'av', 'calle', 'pasaje', 'camino', 'de', 'del', 'la', 'las', 'el', 'los', 'y']);
-    const want = norm(bare).split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
+    const want = norm(bare.split(',')[0]).split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
     const streetScore = st => { if (!want.length || !st) return 1; const h = norm(st); const n = want.filter(w => h.includes(w)).length; return n / want.length; };
     for (const r of all) {
       const sc = r.street ? streetScore(r.street) : (r.poi ? 1 : streetScore(r.name));
@@ -413,7 +445,7 @@
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
     return 2 * 6371 * Math.asin(Math.sqrt(h));
   }
-  const HAV = { real: false, dist: (a, b) => havKm(a, b) * 1.35, dur: (a, b) => (havKm(a, b) * 1.35 / 35) * 60 };
+  const HAV = { real: false, dist: (a, b) => havKm(a, b) * (havKm(a, b) > 40 ? 1.2 : 1.35), dur: (a, b) => { const k = havKm(a, b); return k > 40 ? (k * 1.2 / 75) * 60 : (k * 1.35 / 35) * 60; } };
   const MAT = {};
   async function buildMatrix(nodes) {
     if (nodes.length < 2) return null;
@@ -446,7 +478,8 @@
   const ctx = r => ({ depot: depotOf(r), back: r.returnToStart !== false, dow: dateObj(r.date).getDay(), baseComuna: r.start.comuna, svc: svcOf(r) });
   // Tiempo de manejo de a -> b saliendo a la hora t (con el trafico de esa hora)
   // (el trafico depende de la hora de salida y de la zona a la que vas: no es igual ir a Franklin a las 8 que a las 11)
-  const driveMin = (m, a, b, t, c) => m.dur(a, b) * trafficFactor(t, c.dow) * zoneFactor(t, c.dow, b.comuna || c.baseComuna);
+  // El tr\u00e1fico de Santiago solo se aplica si el tramo es dentro de la RM; en carretera o en otra ciudad, tiempo normal
+  const driveMin = (m, a, b, t, c) => inRM(a) && inRM(b) ? m.dur(a, b) * trafficFactor(t, c.dow) * zoneFactor(t, c.dow, b.comuna || c.baseComuna) : m.dur(a, b) * 1.1;
   const startMinOf = r => (r.load && r.load.min != null) ? r.load.min : toMin(r.startTime);
   // Punto "estoy aqu\u00ed" (GPS) guardado al reoptimizar en plena ruta
   const hereOf = r => ({ id: '__here', lat: r.here.lat, lng: r.here.lng });
@@ -1128,9 +1161,12 @@
     });
   }
   function comunaOptions(sel) {
-    const names = COMUNAS.map(([n]) => n);
-    if (sel && !names.includes(sel)) names.push(sel);
-    return '<option value="">Elige la comuna\u2026</option>' + names.sort((a, b) => a.localeCompare(b, 'es')).map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const opt = n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`;
+    const rm = [...RM_SET], reg = COMUNAS_REG.map(([n]) => n);
+    if (sel && !rm.includes(sel) && !reg.includes(sel)) reg.push(sel);
+    const srt = a => a.sort((x, y) => x.localeCompare(y, 'es'));
+    return '<option value="">Elige la comuna\u2026</option>' + `<optgroup label="Regi\u00f3n Metropolitana">${srt(rm).map(opt).join('')}</optgroup>`
+      + `<optgroup label="Otras regiones">${srt(reg).map(opt).join('')}<option value="__otra">\u270f\ufe0f Otra comuna (escribirla)\u2026</option></optgroup>`;
   }
   const addressField = (idp, value, placeholder) => `<div class="relative"><div class="flex gap-2">
       <input id="${idp}Addr" class="${INPUT}" placeholder="${placeholder}" autocomplete="off" value="${esc(value)}">
@@ -1209,7 +1245,7 @@
           return;
         }
         try {
-          const api = await searchAddress(q, ctrl.signal);
+          const api = await searchAddress(q, ctrl.signal, $(idp + 'Comuna') ? $(idp + 'Comuna').value : '');
           const seen = new Set(mine.map(m => norm(m.line)));
           results = [...mine, ...api.filter(a => !seen.has(norm(a.line)))];
           showR((results.length ? results.map(item).join('')
@@ -1449,6 +1485,16 @@
       () => { pick = null; $('fMapBox').classList.add('hidden'); });
     if ((s && s.precise) || prefill) showMini();
     if (!s && !prefill) setTimeout(() => $('fAddr')?.focus(), 80);
+    let lastComuna = $('fComuna').value;
+    $('fComuna').onchange = () => {
+      const sel = $('fComuna');
+      if (sel.value === '__otra') {
+        const n = (prompt('Escribe el nombre de la comuna o ciudad:') || '').trim();
+        if (n) setComunaSelect(sel, n.replace(/(^|\s)\S/g, m => m.toUpperCase())); else { sel.value = lastComuna; return; }
+      }
+      lastComuna = sel.value;
+      if (!pick && $('fAddr').value.trim().length >= 3) $('fAddr').dispatchEvent(new Event('input'));
+    };
 
     const save = more => {
       const address = $('fAddr').value.trim(), comuna = $('fComuna').value;
