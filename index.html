@@ -206,7 +206,7 @@
   const svcOf = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v53';
+  const APP_VERSION = 'v54';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const NOTE_CHIPS = ['bodega', 'carga de pedido mayorista', 'despacho pedido mayorista', 'llegada estacionamiento', 'dejar en conserjer\u00eda', 'mercado libre env\u00edo'];
@@ -1397,7 +1397,7 @@
       };
     }
   }
-  function resetStop(s) { s.status = 'pending'; delete s.pod; delete s.doneMin; delete s.plannedMin; delete s.etaMin; return s; }
+  function resetStop(s) { s.status = 'pending'; delete s.pod; delete s.doneMin; delete s.plannedMin; delete s.etaMin; delete s.outOfOrder; delete s.planManual; return s; }
 
   // ---------- Cargar veh\u00edculo (hora real de salida + notas generales) ----------
   function openLoad() {
@@ -1508,7 +1508,7 @@
         timeWindowStart: $('fWs').value || '', timeWindowEnd: $('fWe').value || '', priority: $('fPri').value, vehiclePosition: $('fPos').value.trim(), packageInfo: $('fPkg').value.trim(),
         svcMin: (() => { const n = parseInt($('fSvc').value, 10); return isFinite(n) && n >= 0 && n <= 240 ? n : null; })() };
       if (done) {
-        if ($('fPlan').value) data.plannedMin = toMin($('fPlan').value);
+        if ($('fPlan').value) { data.plannedMin = toMin($('fPlan').value); if (!s || data.plannedMin !== (s.plannedMin ?? s.etaMin)) data.planManual = true; }
         if ($('fReal').value) data.doneMin = toMin($('fReal').value);
       }
       const moved = s && (s.lat !== lat || s.lng !== lng);
@@ -1745,6 +1745,13 @@
     document.querySelectorAll('[data-reason]').forEach(b => b.onclick = () => { reason = b.dataset.reason; paint(); });
     $('photo').onchange = e => { const f = e.target.files?.[0]; if (!f) return; hasPhoto = true; podFile = f; $('preview').src = URL.createObjectURL(f); $('preview').classList.remove('hidden'); $('photoLbl').textContent = 'Cambiar foto'; };
     $('pSave').onclick = () => {
+      // Si se entrega una parada fuera del orden planificado, la hora estimada se recalcula con el orden real
+      const pend0 = r.stops.filter(x => x.status === 'pending'), outOfOrder = pend0.length > 1 && pend0[0] !== s;
+      if (outOfOrder) {
+        r.stops = [...r.stops.filter(x => x.status !== 'pending'), s, ...pend0.filter(x => x !== s)];
+        schedule(r); s.outOfOrder = true;
+        if (!s.planManual) s.plannedMin = s.etaMin;
+      }
       s.plannedMin = s.plannedMin ?? s.etaMin;                     // guarda la hora estimada para comparar
       s.status = mode;
       s.doneMin = toMin($('pTime').value || hhmm(nowMin()));
@@ -1754,6 +1761,7 @@
       if (!r.load) r.load = { min: Math.min(toMin(r.startTime), s.doneMin), note: '' };
       if (r.endedMin != null && s.doneMin > r.endedMin) r.endedMin = null;
       if (podFile && mode === 'delivered') addPhoto(r, s, podFile).then(() => render()).catch(() => {});
+      if (outOfOrder) { schedule(r); r.stops.forEach(x => { if (x.status === 'pending' && x.etaMin != null && !x.planManual) x.plannedMin = x.etaMin; }); }
       changed(r, { keepOptimized: true }); closeModal(); ui.activeId = null; render();
       toast(mode === 'delivered' ? 'Entrega guardada' : 'Marcada como no entregada');
       checkFar(r, s);
@@ -1773,7 +1781,7 @@
     r.stops.forEach((s, i) => {
       const est = s.status === 'pending' ? s.etaMin : (s.plannedMin ?? s.etaMin);
       const extra = s.status === 'failed' ? `No entregada: ${s.pod?.reasonLabel || ''}` : '';
-      const notes = [s.kind === 'pickup' ? 'Recolecci\u00f3n' : '', s.notes, extra, s.pod?.note, s.photos?.length ? `${s.photos.length} foto${s.photos.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' \u00b7 ');
+      const notes = [s.kind === 'pickup' ? 'Recolecci\u00f3n' : '', s.outOfOrder ? 'Hecha antes de lo planificado (hora estimada recalculada)' : '', s.notes, extra, s.pod?.note, s.photos?.length ? `${s.photos.length} foto${s.photos.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' \u00b7 ');
       rows.push({ n: i + 1, addr: stopLabel(s), est, real: s.status !== 'pending' ? s.doneMin : null, notes });
     });
     if (r.returnToStart !== false && r.stops.length) rows.push({ n: '', addr: fullAddress(r.start), est: t.endEst, real: t.endReal, notes: 'Punto de llegada' });
