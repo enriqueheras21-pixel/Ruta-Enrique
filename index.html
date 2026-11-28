@@ -206,7 +206,7 @@
   const svcOf = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v51';
+  const APP_VERSION = 'v52';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const NOTE_CHIPS = ['bodega', 'carga de pedido mayorista', 'despacho pedido mayorista', 'llegada estacionamiento', 'dejar en conserjer\u00eda', 'mercado libre env\u00edo'];
@@ -2049,8 +2049,8 @@
     const vehs = [...new Map(D.map(d => [vehOf(d.r).id, vehOf(d.r)])).values()];
     const nStops = D.reduce((a, d) => a + d.stops.length, 0), ok = D.reduce((a, d) => a + d.ok, 0), ko = D.reduce((a, d) => a + d.ko, 0);
     let far = null;
-    D.forEach(d => d.stops.forEach(x => { if (!far || x.recta > far.recta) far = { ...x, label: d.label }; }));
-    let far2 = null; D.forEach(d => d.stops.forEach(x => { if (far && norm(x.name + x.addr) !== norm(far.name + far.addr) && (!far2 || x.recta > far2.recta)) far2 = { ...x, label: d.label }; }));   // la m\u00e1s lejana = mayor distancia en l\u00ednea recta desde la base
+    D.forEach(d => d.stops.forEach(x => { if (!far || x.base > far.base) far = { ...x, label: d.label }; }));   // la m\u00e1s lejana = mayor distancia por calle desde la base
+    let far2 = null; D.forEach(d => d.stops.forEach(x => { if (far && norm(x.name + x.addr) !== norm(far.name + far.addr) && (!far2 || x.base > far2.base)) far2 = { ...x, label: d.label }; }));   // la m\u00e1s lejana = mayor distancia en l\u00ednea recta desde la base
     const S = (c, v, st = 0) => [c, 's', v, st], N = (c, v, st = 5) => [c, 'n', v, st];
     // ===== Hoja 1: Resumen (A: etiqueta, B: valor, C: detalle) =====
     const rows = [];
@@ -2060,7 +2060,7 @@
       ['Distancia total (km)', N(2, +kmReal.toFixed(1), 7), S(3, (D.length > 1 ? `${D.length} rutas` : '1 ruta') + (usaOdo ? ` \u00b7 OFICIAL seg\u00fan od\u00f3metro${odoDays.length < dates.length ? ' (d\u00edas sin lectura: calculado)' : ''} \u00b7 la app calcul\u00f3 ${fmtKm(+km.toFixed(1))} km` : ' \u00b7 calculado por la app'))],
       ['Tiempo total (horas)', N(2, +(min / 60).toFixed(2), 7), S(3, fmtDur(min))],
       ['N\u00famero de paradas', N(2, nStops, 9), S(3, `${ok} entregadas \u00b7 ${ko} no entregadas \u00b7 ${nStops - ok - ko} pendientes`)],
-      ['Parada m\u00e1s lejana desde la base (km en l\u00ednea recta)', N(2, far ? +far.recta.toFixed(1) : 0, 7), S(3, far ? `${far.name} (${far.label}) \u00b7 ${fmtKm(+far.recta.toFixed(1))} km en l\u00ednea recta desde ${prefs.base ? prefs.base.address : 'la base'} (distancia, no recorrido; por calle son ${fmtKm(+far.base.toFixed(1))} km)${far2 ? ` \u00b7 Le sigue: ${far2.name} (${far2.label}) a ${fmtKm(+far2.recta.toFixed(1))} km en l\u00ednea recta` : ''}` : '')],
+      ['Parada m\u00e1s lejana desde la base (km por calle)', N(2, far ? +far.base.toFixed(1) : 0, 7), S(3, far ? `${far.name} (${far.label}) \u00b7 ${fmtKm(+far.base.toFixed(1))} km por calle desde ${prefs.base ? prefs.base.address : 'la base'} (en l\u00ednea recta: ${fmtKm(+far.recta.toFixed(1))} km)${far2 ? ` \u00b7 Le sigue: ${far2.name} (${far2.label}) a ${fmtKm(+far2.base.toFixed(1))} km por calle` : ''}` : '')],
       ['Veh\u00edculo', S(2, vehs.map(v => v.patente || v.nombre).join(' / '), 8), S(3, vehs.map(vehTxt).join(' | '))],
       ['Combustible aprox. (litros)', N(2, +fuel.litros.toFixed(1), 7), S(3, `rendimiento ${vehs.map(v => String(v.kmL).replace('.', ',')).join(' / ')} km/L (${vehs.map(v => v.patente || v.nombre).join(' / ')}) sobre ${fmtKm(+kmReal.toFixed(1))} km${usaOdo ? ' reales' : ''}`)],
       ['Gasto aprox. en combustible ($)', N(2, Math.round(fuel.pesos), 6), S(3, `a $${(prefs.precioLitro || 0).toLocaleString('es-CL')} por litro`)],
