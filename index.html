@@ -206,7 +206,7 @@
   const svcOf = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v56';
+  const APP_VERSION = 'v57';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const NOTE_CHIPS = ['bodega', 'carga de pedido mayorista', 'despacho pedido mayorista', 'llegada estacionamiento', 'dejar en conserjer\u00eda', 'mercado libre env\u00edo'];
@@ -2103,7 +2103,13 @@
     const vehs = [...new Map(D.map(d => [vehOf(d.r).id, vehOf(d.r)])).values()];
     const nStops = D.reduce((a, d) => a + d.stops.length, 0), ok = D.reduce((a, d) => a + d.ok, 0), ko = D.reduce((a, d) => a + d.ko, 0);
     let far = null;
-    D.forEach(d => d.stops.forEach(x => { if (!far || x.base > far.base) far = { ...x, label: d.label }; }));   // la m\u00e1s lejana = mayor distancia por calle desde la base
+    // La m\u00e1s lejana = mayor distancia por calle desde la base, con dos resguardos contra pines mal puestos:
+    // 1) si el camino por calle es absurdo frente a la l\u00ednea recta (vuelta enorme), se usa la estimaci\u00f3n normal;
+    // 2) un mismo lugar repetido en varios d\u00edas (ej. La Fiambrer\u00eda) cuenta con su distancia M\u00c1S CORTA, as\u00ed un d\u00eda con el pin corrido no lo hace "lejano".
+    { const eff = x => (x.base > x.recta * 2.5 + 1 ? x.recta * 1.35 : x.base), grp = {};
+      D.forEach(d => d.stops.forEach(x => { const k = norm(x.name) + '|' + norm(x.addr), e = eff(x);
+        if (!grp[k] || e < grp[k].e) grp[k] = { ...x, label: d.label, e, base: e }; }));
+      Object.values(grp).forEach(g => { if (!far || g.e > far.e) far = g; }); }
     const S = (c, v, st = 0) => [c, 's', v, st], N = (c, v, st = 5) => [c, 'n', v, st];
     // ===== Hoja 1: Resumen (A: etiqueta, B: valor, C: detalle) =====
     const rows = [];
