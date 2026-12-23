@@ -201,7 +201,8 @@
   // Trafico tipico de Santiago segun dia y hora: multiplica el tiempo de manejo sin trafico.
   // [desde, hasta (minutos del dia), factor]. Punta manana 7:00-9:30 y punta tarde 17:30-20:30.
   const TRAFICO_SCL = {
-    habil:   [[0, 420, 1.15], [420, 570, 1.75], [570, 720, 1.35], [720, 900, 1.45], [900, 1050, 1.4], [1050, 1230, 1.8], [1230, 1440, 1.2]],
+    // Dia habil: calibrado el 23-12-2026 contra Google Maps (mismo viaje a las 8:30, 10:30, 13:00, 16:00 y 18:30)
+    habil:   [[0, 420, 1.2], [420, 570, 2], [570, 1050, 1.65], [1050, 1230, 2.3], [1230, 1440, 1.3]],
     sabado:  [[0, 600, 1.15], [600, 840, 1.35], [840, 1140, 1.3], [1140, 1440, 1.15]],
     domingo: [[0, 660, 1.1], [660, 1080, 1.2], [1080, 1440, 1.15]],
   };
@@ -210,7 +211,9 @@
     const m = ((Math.round(min) % 1440) + 1440) % 1440;
     return (tbl.find(([a, b]) => m >= a && m < b) || [0, 0, 1.2])[2];
   }
-  const isPeak = (min, dow) => trafficFactor(min, dow) >= 1.7;
+  const isPeak = (min, dow) => trafficFactor(min, dow) >= 1.9;
+  // Semanas previas a Navidad: el 23-12-2026 Google Maps daba ~20% mas que un dia habil normal
+  const seasonFactor = date => { const md = String(date || '').slice(5); return md >= '12-14' && md <= '12-24' ? 1.2 : 1; };
   // Zonas que se ponen peores que el promedio a ciertas horas (se multiplica sobre lo anterior).
   // Centro (incluye Franklin / Meiggs): peor en punta, al almuerzo y el sabado de comercio.
   // Oriente: peor en las puntas. Ajustable si en la practica Enrique ve otra cosa.
@@ -222,7 +225,7 @@
     const m = ((Math.round(min) % 1440) + 1440) % 1440, peak = isPeak(min, dow), habil = dow >= 1 && dow <= 5;
     if (ZONA.centro.includes(comuna)) {
       if (habil && peak) return 1.15;
-      if (habil && m >= 720 && m < 900) return 1.1;
+      if (habil && m >= 570 && m < 1050) return 1.25;
       if (dow === 6 && m >= 540 && m < 900) return 1.2;
       return 1;
     }
@@ -230,10 +233,12 @@
     return 1;
   }
   const SERVICE_MIN = 4;                                 // minutos promedio por entrega (valor de f\u00e1brica)
-  const svcOf = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
+  const svcManual = r => r.svcMin ?? prefs.svcMin ?? SERVICE_MIN;
+  // En automatico (de hoy en adelante) usa lo que Enrique demora de verdad segun sus entregas marcadas
+  const svcOf = r => { const L = prefs.svcMode !== 'manual' && r.date >= dayStr(0) ? learnedSvc() : null; return L ? L.min : svcManual(r); };   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v79';
+  const APP_VERSION = 'v80';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const PROMPT_WORD = "PROMPT MAESTRO: GENERACI\u00d3N DE INFORME T\u00c9CNICO SEMANAL DE RUTAS Y DISTRIBUCI\u00d3N\n\nAct\u00faa como un especialista en log\u00edstica, gesti\u00f3n de transporte, planificaci\u00f3n de rutas, distribuci\u00f3n, control de operaciones y an\u00e1lisis de costos operacionales.\n\nVoy a adjuntar un archivo Excel generado por una aplicaci\u00f3n de seguimiento de rutas de reparto. Tu tarea es analizarlo detalladamente y generar un INFORME T\u00c9CNICO PROFESIONAL EN FORMATO WORD (.docx) que complemente el informe original de Excel.\n\nEl documento Word debe tener un enfoque t\u00e9cnico, anal\u00edtico y administrativo. No quiero una simple transcripci\u00f3n de los datos del Excel: necesito explicaciones, interpretaci\u00f3n de resultados, indicadores de rendimiento, identificaci\u00f3n de desviaciones y conclusiones que permitan evaluar la eficiencia de la operaci\u00f3n.\n\n1. CONSERVACI\u00d3N DEL INFORME ORIGINAL\n\n- No modificar, eliminar ni reemplazar el archivo Excel original.\n- Conservar todas las gr\u00e1ficas originales.\n- Incorporar todas las gr\u00e1ficas disponibles en el informe Word.\n- Mantener los datos, fechas, destinos, registros y valores originales.\n- Revisar las hojas, tablas, f\u00f3rmulas, gr\u00e1ficos y registros diarios del archivo.\n- No inventar datos ni completar informaci\u00f3n faltante mediante suposiciones.\n- Si encuentras diferencias entre distintas hojas o indicadores, identificarlas y explicarlas expresamente.\n\n2. ESTRUCTURA DEL INFORME WORD\n\nElabora un documento con presentaci\u00f3n profesional, portada, \u00edndice si corresponde, numeraci\u00f3n de p\u00e1ginas, encabezados, tablas y gr\u00e1ficas.\n\nDebe incluir los siguientes apartados:\n\nA. Identificaci\u00f3n y descripci\u00f3n de la operaci\u00f3n\n\n- Per\u00edodo evaluado.\n- Veh\u00edculo utilizado.\n- Patente y caracter\u00edsticas disponibles.\n- Base de operaciones.\n- Cantidad de rutas realizadas.\n- D\u00edas trabajados.\n- Objetivo del informe.\n\nB. Resumen ejecutivo\n\nPresentar los resultados m\u00e1s importantes de la semana:\n\n- Kil\u00f3metros recorridos.\n- Cantidad de rutas.\n- Cantidad de paradas.\n- Entregas realizadas.\n- Entregas pendientes y no completadas.\n- Tiempo total de operaci\u00f3n.\n- Tiempo efectivo de trabajo.\n- Consumo de combustible.\n- Costo de combustible.\n- Principales incidencias.\n\nExplicar brevemente qu\u00e9 significan estos resultados.\n\nC. An\u00e1lisis de rendimiento de las rutas\n\nAnalizar:\n\n- Distancia total recorrida.\n- Kil\u00f3metros por d\u00eda.\n- Kil\u00f3metros por ruta.\n- Promedio de kil\u00f3metros por parada.\n- Promedio de paradas por ruta.\n- Relaci\u00f3n entre kilometraje y cantidad de entregas.\n- D\u00edas de mayor y menor actividad.\n- Posibles recorridos improductivos.\n- Desviaciones respecto de las distancias planificadas, cuando existan datos.\n\nNo limitarse a presentar n\u00fameros: explicar el comportamiento de la operaci\u00f3n.\n\nD. An\u00e1lisis de paradas y cumplimiento de entregas\n\n- Total de paradas programadas y realizadas, si se dispone de ambos datos.\n- Entregas completadas.\n- Entregas pendientes.\n- Entregas no realizadas.\n- Porcentaje de cumplimiento.\n- Promedio de tiempo por parada, cuando existan datos suficientes.\n- Paradas con demoras.\n- Direcciones con incidencias.\n- Entregas que requieren seguimiento.\n\nIdentificar las causas \u00fanicamente cuando est\u00e9n respaldadas por los registros.\n\nE. Control de jornada laboral: referencia de 42 horas semanales\n\nEste apartado es obligatorio y debe tener especial importancia.\n\nLa jornada semanal de referencia para este control es de 42 horas.\n\nAnalizar y diferenciar:\n\n1. Tiempo total transcurrido.\n2. Tiempo efectivo de trabajo.\n3. Tiempo de descanso y almuerzo.\n4. Tiempo de conducci\u00f3n.\n5. Tiempo de carga, descarga y entregas, cuando est\u00e9 disponible.\n6. Tiempo de espera o inactividad, cuando pueda identificarse.\n\nComparar las horas efectivas de trabajo con las 42 horas semanales.\n\nCalcular y registrar cualquier diferencia con precisi\u00f3n de horas y minutos.\n\nEjemplos:\n\n- 30 minutos adicionales: +00:30.\n- Una hora adicional: +01:00.\n- Una hora y media adicional: +01:30.\n- 30 minutos por debajo: -00:30.\n\nNo redondear las diferencias a horas completas.\n\nPresentar una tabla de control con:\n\n- Jornada de referencia.\n- Tiempo efectivo registrado.\n- Diferencia semanal.\n- Diferencia diaria, si existen datos.\n- Acumulado semanal.\n- Observaciones.\n\nDistinguir claramente el tiempo efectivo de trabajo del tiempo que incluye descansos. No calificar autom\u00e1ticamente como horas extraordinarias el tiempo de descanso o el tiempo total transcurrido. Si los registros no permiten determinar las horas efectivas, indicarlo expresamente.\n\nF. An\u00e1lisis de combustible y costos operacionales\n\nAnalizar:\n\n- Litros consumidos o estimados.\n- Precio por litro.\n- Costo total.\n- Rendimiento en kil\u00f3metros por litro.\n- Costo de combustible por kil\u00f3metro.\n- Consumo por jornada.\n- Diferencias entre consumo estimado y cargas reales.\n- Evoluci\u00f3n del gasto durante la semana.\n\nDistinguir entre:\n\n- Combustible realmente cargado.\n- Combustible realmente consumido, si puede determinarse.\n- Combustible estimado mediante rendimiento te\u00f3rico.\n\nNo confundir el monto de una carga de combustible con el consumo total de la semana.\n\nSi faltan datos para calcular un costo real, presentar una estimaci\u00f3n claramente identificada.\n\nG. An\u00e1lisis de tiempos y productividad\n\nEvaluar:\n\n- Tiempo de conducci\u00f3n.\n- Tiempo entre paradas.\n- Tiempo de atenci\u00f3n por parada.\n- Tiempo de espera.\n- Tiempo improductivo, cuando sea identificable.\n- Relaci\u00f3n entre tiempo empleado y entregas completadas.\n- Productividad diaria y semanal.\n\nIdentificar oportunidades para optimizar los tiempos sin afectar la calidad del servicio.\n\nH. Incidencias y desviaciones\n\nRegistrar y explicar:\n\n- Desviaciones GPS.\n- Entregas realizadas lejos de la direcci\u00f3n registrada.\n- Salidas de ruta.\n- Paradas sin confirmaci\u00f3n.\n- Diferencias de kilometraje.\n- Registros incompletos.\n- Diferencias entre el resumen y el detalle diario.\n\nClasificar las incidencias seg\u00fan su importancia y explicar qu\u00e9 informaci\u00f3n adicional permitir\u00eda aclararlas.\n\nI. Indicadores de gesti\u00f3n (KPI)\n\nIncluir una tabla de indicadores con su resultado, f\u00f3rmula y explicaci\u00f3n.\n\nConsiderar como m\u00ednimo:\n\n- Kil\u00f3metros totales.\n- Entregas completadas.\n- Porcentaje de cumplimiento.\n- Paradas por ruta.\n- Kil\u00f3metros por entrega.\n- Costo por kil\u00f3metro.\n- Rendimiento de combustible.\n- Tiempo promedio por parada.\n- Productividad por hora.\n- Desviaci\u00f3n de jornada frente a 42 horas.\n- Porcentaje de pendientes.\n\nNo calcular indicadores cuando falten datos suficientes. Identificar los que quedan pendientes de medici\u00f3n.\n\nJ. Conclusiones y recomendaciones\n\nRedactar conclusiones t\u00e9cnicas sobre:\n\n- Rendimiento general de la operaci\u00f3n.\n- Eficiencia de las rutas.\n- Cumplimiento de entregas.\n- Uso del tiempo.\n- Consumo y costos.\n- Control de jornada.\n- Incidencias detectadas.\n\nProponer medidas concretas para mejorar la operaci\u00f3n y reducir costos.\n\nK. Anexos\n\nIncluir:\n\n- Gr\u00e1ficas originales del Excel.\n- Tablas de resumen.\n- Detalle diario.\n- Registro de paradas.\n- Incidencias relevantes.\n- Cualquier otro dato que aporte valor al an\u00e1lisis.\n\n3. GR\u00c1FICAS Y PRESENTACI\u00d3N VISUAL\n\nConservar todas las gr\u00e1ficas que existan en el Excel.\n\nAdicionalmente, si los datos lo permiten, puedes crear gr\u00e1ficas t\u00e9cnicas complementarias:\n\n- Kil\u00f3metros por d\u00eda.\n- Paradas y entregas por d\u00eda.\n- Tiempo de trabajo por jornada.\n- Consumo de combustible.\n- Costos diarios.\n- Comparaci\u00f3n entre jornada efectiva y referencia de 42 horas.\n- Relaci\u00f3n entre kil\u00f3metros recorridos y entregas realizadas.\n\nCada gr\u00e1fica debe tener t\u00edtulo, unidades, leyenda y una explicaci\u00f3n de lo que representa.\n\n4. CRITERIOS DE AN\u00c1LISIS Y EXACTITUD\n\nEste punto es fundamental:\n\n- Utiliza exclusivamente los datos disponibles en el Excel para los resultados de la operaci\u00f3n.\n- Comprueba las sumas y los totales.\n- Verifica las f\u00f3rmulas y los valores utilizados.\n- No inventes informaci\u00f3n.\n- No presentes estimaciones como datos reales.\n- No ocultes diferencias entre registros.\n- Si dos hojas presentan valores distintos, muestra ambos y se\u00f1ala la discrepancia.\n- Explica las limitaciones de los datos.\n- Diferencia claramente los hechos registrados de las interpretaciones y recomendaciones.\n- Utiliza pesos chilenos (CLP), kil\u00f3metros, litros y horas.\n- Presenta las diferencias de tiempo en horas y minutos.\n\n5. FORMATO DEL DOCUMENTO\n\nEl Word debe tener:\n\n- Apariencia de informe corporativo y t\u00e9cnico.\n- Redacci\u00f3n formal, clara y profesional.\n- Terminolog\u00eda propia de log\u00edstica y distribuci\u00f3n.\n- Portada profesional.\n- T\u00edtulos y subt\u00edtulos organizados.\n- Tablas legibles.\n- Gr\u00e1ficas bien dimensionadas.\n- Numeraci\u00f3n de p\u00e1ginas.\n- Encabezado y pie de p\u00e1gina.\n- Conclusiones desarrolladas.\n- Recomendaciones concretas.\n\nEvita textos excesivamente generales o repetitivos. Cada apartado debe aportar informaci\u00f3n \u00fatil para comprender y evaluar el desempe\u00f1o de la operaci\u00f3n.\n\n6. ENTREGA FINAL\n\nGenera y entrega:\n\n1. Un documento Word (.docx) descargable, con el informe t\u00e9cnico completo.\n2. Conserva intacto el archivo Excel original.\n3. No sustituyas el Excel por el Word.\n4. El Word debe ser un documento independiente y complementario, preparado para presentaci\u00f3n a jefatura o administraci\u00f3n.\n\nIMPORTANTE: Antes de finalizar, verifica que el documento Word contenga todas las secciones, tablas y gr\u00e1ficas, que los c\u00e1lculos sean consistentes y que el control de las 42 horas semanales est\u00e9 correctamente desarrollado.\n\nEl resultado debe parecer un informe elaborado por un analista profesional de log\u00edstica y operaciones, no una simple exportaci\u00f3n autom\u00e1tica de una aplicaci\u00f3n de reparto.";   // prompt del informe t\u00e9cnico en Word (para pegarlo en Claude con el Excel)
@@ -511,20 +516,53 @@
   }
   async function ensureMatrix(r) {
     const m = await buildMatrix([depotOf(r), ...(r.here ? [hereOf(r)] : []), ...r.stops]);
-    if (m) MAT[r.id] = m;
+    if (m) { MAT[r.id] = m; updateCal(r); }
     return MAT[r.id] || HAV;
   }
   const M = r => MAT[r.id] || HAV;
+  // ---- Aprende de las entregas reales: tiempo entre una entrega y la siguiente, menos el manejo = lo que se demora por parada ----
+  const CAL_V = 1;
+  const calDone = r => r.stops.filter(s => s.status !== 'pending' && s.doneMin != null).sort((a, b) => a.doneMin - b.doneMin);
+  function updateCal(r) {
+    const m = MAT[r.id]; if (!m || !m.real) return;
+    const ds = calDone(r), c = ctx(r), brks = (prefs.breaks || {})[r.date] || [];
+    let n = 0, sum = 0;
+    for (let i = 1; i < ds.length; i++) {
+      const a = ds[i - 1], b = ds[i];
+      const brk = brks.reduce((x, k) => x + Math.max(0, Math.min(k.e ?? k.s, b.doneMin) - Math.max(k.s, a.doneMin)), 0);
+      const extra = b.doneMin - a.doneMin - brk - driveMin(m, a, b, a.doneMin, c);
+      if (extra > 60) continue;                            // pausa larga sin registrar: no es tiempo de entrega
+      sum += extra; n++;
+    }
+    r.cal = { v: CAL_V, d: r.date, k: ds.length, n, sum: +sum.toFixed(1) };
+  }
+  function learnedSvc() {
+    const from = dayStr(-45); let n = 0, sum = 0;
+    for (const r of Object.values(routes)) {
+      const q = r.cal; if (!q || q.v !== CAL_V || q.d !== r.date || r.date < from || q.n < 3) continue;
+      const avg = q.sum / q.n; if (avg < 1 || avg > 40) continue;   // dia mal marcado (todo junto al final, etc.)
+      n += q.n; sum += q.sum;
+    }
+    return n >= 10 ? { min: Math.max(2, Math.round(sum / n)), n } : null;
+  }
+  // Una sola vez por ruta: revisa las rutas ya hechas (ultimos 45 dias) para aprender de ellas
+  async function learnFromPast() {
+    const from = dayStr(-45), L = Object.values(routes).filter(r => r.date < dayStr(0) && r.date >= from && calDone(r).length >= 4
+      && !(r.cal && r.cal.v === CAL_V && r.cal.d === r.date && r.cal.k === calDone(r).length)).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 25);
+    if (!L.length) return;
+    for (const r of L) { await ensureMatrix(r); await new Promise(ok => setTimeout(ok, 1200)); }
+    saveLocal(); if (view === 'route' && cur()) render();
+  }
 
   // =====================================================================
   // 5) OPTIMIZADOR (vecino m\u00e1s cercano + 2-opt + mover parada; respeta Primera/\u00daltima y ventanas)
   // =====================================================================
   const depotOf = r => ({ id: '__depot', lat: r.start.lat, lng: r.start.lng });
-  const ctx = r => ({ depot: depotOf(r), back: r.returnToStart !== false, dow: dateObj(r.date).getDay(), baseComuna: r.start.comuna, svc: svcOf(r) });
+  const ctx = r => ({ depot: depotOf(r), back: r.returnToStart !== false, dow: dateObj(r.date).getDay(), season: seasonFactor(r.date), baseComuna: r.start.comuna, svc: svcOf(r) });
   // Tiempo de manejo de a -> b saliendo a la hora t (con el trafico de esa hora)
   // (el trafico depende de la hora de salida y de la zona a la que vas: no es igual ir a Franklin a las 8 que a las 11)
   // El tr\u00e1fico de Santiago solo se aplica si el tramo es dentro de la RM; en carretera o en otra ciudad, tiempo normal
-  const driveMin = (m, a, b, t, c) => inRM(a) && inRM(b) ? m.dur(a, b) * trafficFactor(t, c.dow) * zoneFactor(t, c.dow, b.comuna || c.baseComuna) : m.dur(a, b) * 1.1;
+  const driveMin = (m, a, b, t, c) => inRM(a) && inRM(b) ? m.dur(a, b) * trafficFactor(t, c.dow) * zoneFactor(t, c.dow, b.comuna || c.baseComuna) * (c.season || 1) : m.dur(a, b) * 1.1;
   const startMinOf = r => (r.load && r.load.min != null) ? r.load.min : toMin(r.startTime);
   // Punto "estoy aqu\u00ed" (GPS) guardado al reoptimizar en plena ruta
   const hereOf = r => ({ id: '__here', lat: r.here.lat, lng: r.here.lng });
@@ -624,7 +662,7 @@
     if (!pending.length) { const L = done[done.length - 1]; finish = done.length ? (L.doneMin ?? t0) + svcStop(L, c) + (c.back ? driveMin(m, L, c.depot, (L.doneMin ?? t0) + svcStop(L, c), c) : 0) : t0; }
     r._backMin = pending.length ? sim.backMin : null;
     r._peak = [t0, ...sim.legs.map(l => l.start)].some(x => isPeak(x, c.dow));
-    return { km: sim.km, finish, remainMin: finish - t0, late: sim.legs.filter(l => l.late).length, pending: pending.length, done: done.length, total: r.stops.length, real: m.real, gps: !!origin(r, c).gps };
+    return { driveLeft: sim.legs.reduce((a, l) => a + l.dur, 0) + (pending.length ? sim.backMin : 0), svcLeft: pending.reduce((a, s) => a + svcStop(s, c), 0), km: sim.km, finish, remainMin: finish - t0, late: sim.legs.filter(l => l.late).length, pending: pending.length, done: done.length, total: r.stops.length, real: m.real, gps: !!origin(r, c).gps };
   }
   // Totales del circuito completo (base \u2192 todas las paradas \u2192 base)
   function totals(r) {
@@ -881,9 +919,10 @@
     if (sm.total && r._peak) info.push('\ud83d\udea6 Incluye hora punta: tiempos con m\u00e1s tr\u00e1fico');
     if (sm.late) info.push(`\u26a0 ${sm.late} parada${sm.late > 1 ? 's' : ''} llegar\u00eda${sm.late > 1 ? 'n' : ''} tarde`);
     if (sm.pending > 1 && !r.optimized) info.push('Orden sin optimizar: toca "Optimizar"');
+    if (sm.pending) info.push(`Falta: ${fmtDur(sm.driveLeft)} manejando + ${fmtDur(sm.svcLeft)} en ${sm.pending} entrega${sm.pending > 1 ? 's' : ''}`);
     $('calcInfo').textContent = info.join(' \u2022 ');
     $('loadBtn').textContent = r.load ? `\ud83d\ude9a Cargado ${hhmm(r.load.min)}` : '\ud83d\ude9a Cargar veh\u00edculo';
-    $('svcBtn').textContent = `\u23f1 ${svcOf(r)} min por parada`;
+    $('svcBtn').textContent = `\u23f1 ${svcOf(r)} min por parada${prefs.svcMode !== 'manual' && r.date >= dayStr(0) && learnedSvc() ? ' (real)' : ''}`;
     $('offBtn').textContent = prefs.offAlarm ? `\ud83d\udef0 Alarma ruta ON${(r.offRoute || []).length ? ' \u00b7 ' + r.offRoute.length + ' salida' + (r.offRoute.length > 1 ? 's' : '') : ''}` : '\ud83d\udef0 Alarma ruta OFF';
     offRouteSync(r);
     { if (!r.vehicleId) r.vehicleId = prefs.vehicleId; const v = vehOf(r); $('vehBtn').textContent = `\ud83d\ude9a ${v.patente || v.nombre}`; }
@@ -1893,6 +1932,7 @@
       s.pod = mode === 'delivered'
         ? { recipient: $('recipient').value.trim(), hasPhoto, hasSig: sigDirty, note: $('note').value.trim(), at: Date.now() }
         : { reason, reasonLabel: REASONS.find(x => x[0] === reason)[1], note: $('note').value.trim(), at: Date.now() };
+      updateCal(r);
       if (!r.load) r.load = { min: Math.min(toMin(r.startTime), s.doneMin), note: '' };
       if (r.endedMin != null && s.doneMin > r.endedMin) r.endedMin = null;
       if (podFile && mode === 'delivered') addPhoto(r, s, podFile).then(() => render()).catch(() => {});
@@ -2046,9 +2086,10 @@
   }
   // ---- Tiempo promedio en cada parada (lo define Enrique) ----
   function openSvc(r) {
-    const curV = svcOf(r), opts = [3, 5, 8, 10, 15, 20];
+    const LS = learnedSvc(), curV = svcOf(r), opts = [3, 5, 8, 10, 15, 20];
     sheet(`${head('\u23f1 Tiempo en cada parada')}
       <p class="-mt-2 mb-3 text-sm text-slate-600 dark:text-slate-400">Minutos promedio que demoras en cada entrega (estacionar, bajar, entregar, firmar). Con esto se calculan las horas de llegada y el t\u00e9rmino de la ruta.</p>
+      ${LS ? `<button id="svcAuto" class="mb-3 w-full rounded-xl border-2 ${prefs.svcMode !== 'manual' ? 'border-green-600 bg-green-50 dark:bg-green-950' : 'border-slate-300 dark:border-slate-700'} p-3 text-left text-sm font-semibold">${prefs.svcMode !== 'manual' ? '\u2714 En uso: ' : ''}Autom\u00e1tico, ${LS.min} min por parada<br><span class="text-xs font-normal">Promedio real de tus \u00faltimas ${LS.n} entregas marcadas</span></button>` : `<p class="mb-3 text-xs text-slate-500">Cuando haya al menos 10 entregas marcadas con "Listo", la app usar\u00e1 tu promedio real.</p>`}
       <div class="grid grid-cols-3 gap-2">${opts.map(m => `<button data-svc="${m}" class="h-12 rounded-xl border-2 ${m === curV ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'} text-base font-bold">${m} min</button>`).join('')}</div>
       <label class="${LABEL} mt-3">Otro valor (minutos)<input id="svcIn" inputmode="numeric" class="${INPUT} mt-1" value="${curV}"></label>
       <label class="mt-3 flex items-center gap-2 text-sm font-semibold"><input id="svcAll" type="checkbox" class="h-5 w-5" checked> Usar tambi\u00e9n para mis pr\u00f3ximas rutas</label>
@@ -2056,8 +2097,10 @@
       <button id="svcSave" class="mt-4 h-14 w-full rounded-2xl bg-indigo-600 text-lg font-bold text-white">Guardar</button>`);
     document.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => { $('svcIn').value = b.dataset.svc;
       document.querySelectorAll('[data-svc]').forEach(x => { const on = x === b; x.classList.toggle('bg-indigo-600', on); x.classList.toggle('text-white', on); x.classList.toggle('border-indigo-600', on); }); });
+    if (LS) $('svcAuto').onclick = () => { prefs.svcMode = 'auto'; saveLocal(); closeModal(); render(); toast(`Autom\u00e1tico: ${LS.min} min por parada`); };
     $('svcSave').onclick = () => {
       const n = parseInt($('svcIn').value, 10); if (!isFinite(n) || n < 0 || n > 240) return toast('Escribe un n\u00famero de minutos (0 a 240)');
+      if (LS && !(prefs.svcMode !== 'manual' && n === LS.min)) prefs.svcMode = 'manual';
       r.svcMin = n; if ($('svcAll').checked) prefs.svcMin = n;
       r.optimized = false; saveLocal(); closeModal(); render(); toast(`Listo: ${n} min por parada. Toca Optimizar para reordenar con este tiempo`);
     };
@@ -3578,6 +3621,7 @@ ${imgs.map((_, i) => `<Relationship Id="rIdI${i + 1}" Type="http://schemas.openx
     } catch {}
   }
   setTimeout(checkNewVersion, 2500);
+  setTimeout(() => learnFromPast().catch(() => {}), 6000);
 })();
 </script>
 </body>
