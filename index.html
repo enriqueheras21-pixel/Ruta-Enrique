@@ -2623,11 +2623,14 @@ ${chart.series.map((s, i) => s.line ? '' : ser(i, s)).join('')}
       ${kpi('Km recorridos', x => x.km, v => n1(v) + ' km')}${kpi('Paradas', x => x.stops, v => String(v))}
       ${kpi('Horas de jornada', x => x.min, hm)}${kpi('Combustible (est.)', x => x.pesos, v => money(v))}</div>`;
     // 2) Barras horizontales: una gr\u00e1fica por indicador, una barra por per\u00edodo
-    const bars = (title, f, fm) => { const vals = S.map(x => x.s.days ? f(x.s) : null), mx = Math.max(1e-9, ...vals.filter(v => v != null));
-      return `<div style="${card}"><div style="font-weight:700;margin-bottom:6px">${title}</div>${S.map((x, i) => `<div style="display:flex;align-items:center;gap:8px;margin:5px 0">
-        <div style="width:92px;font-size:11px;line-height:1.15;opacity:.8">${esc(x.l)}</div>
-        <div style="flex:1;background:rgba(148,163,184,.15);border-radius:8px;height:22px;overflow:hidden">${vals[i] != null ? `<div style="width:${Math.max(2, vals[i] / mx * 100)}%;height:100%;background:${COL[i % 5]};border-radius:8px"></div>` : ''}</div>
-        <div style="width:86px;text-align:right;font-size:12px;font-weight:700">${vals[i] != null ? fm(vals[i]) : '\u2014'}${i && vals[i] != null && vals[0] != null ? `<div style="font-size:10px;font-weight:400">${delta(vals[0], vals[i])}</div>` : ''}</div></div>`).join('')}</div>`; };
+    const bars = (title, f, fm) => { const vals = S.map(x => x.s.days ? f(x.s) : null), mx = Math.max(1e-9, ...vals.filter(v => v != null)) * 1.18;
+      const n = S.length, W = 320, H = 190, L = 6, T = 22, Bt = 40, slot = (W - 2 * L) / n, bw = Math.min(64, slot * 0.6), Y = v => T + (H - T - Bt) * (1 - v / mx);
+      const cols = S.map((x, i) => { const cx = L + slot * i + slot / 2, v = vals[i];
+        return `${v != null ? `<rect x="${cx - bw / 2}" y="${Y(v)}" width="${bw}" height="${H - Bt - Y(v)}" rx="6" fill="${COL[i % 5]}"/>
+          <text x="${cx}" y="${Y(v) - 6}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">${fm(v)}</text>` : `<text x="${cx}" y="${H - Bt - 6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".5">sin datos</text>`}
+          <text x="${cx}" y="${H - Bt + 14}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">${esc(x.l.length > 16 ? x.l.slice(0, 15) + '\u2026' : x.l)}</text>
+          ${i && v != null && vals[0] != null ? `<text x="${cx}" y="${H - Bt + 28}" font-size="10" font-weight="700" text-anchor="middle" fill="${vals[0] >= v ? '#2563eb' : '#d97706'}">${Math.abs((vals[0] - v) / (v || 1) * 100) < 0.5 ? '= igual' : `${vals[0] > v ? '\u25b2' : '\u25bc'} ${Math.abs((vals[0] - v) / (v || 1) * 100).toFixed(0)}%`}</text>` : ''}`; }).join('');
+      return `<div style="${card}"><div style="font-weight:700">${title}</div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="${L}" x2="${W - L}" y1="${H - Bt}" y2="${H - Bt}" stroke="rgba(148,163,184,.45)"/>${cols}</svg></div>`; };
     // 3) L\u00edneas d\u00eda a d\u00eda (km por d\u00eda), alineadas: lunes con lunes, d\u00eda 1 con d\u00eda 1
     const series = x => { const out = []; for (let d = dateObj(x.a); ymd(d) <= x.b; d.setDate(d.getDate() + 1)) { const k = ymd(d);
         if (d.getDay() === 0 && x.b !== x.a) continue; const st = statsRange(k, k); out.push({ k, km: st.days ? st.km : null, stops: st.days ? st.stops : null }); } return out; };
@@ -2648,7 +2651,7 @@ ${chart.series.map((s, i) => s.line ? '' : ser(i, s)).join('')}
     const rows = [['D\u00edas trabajados', x => x.days, v => String(v)], ['Rutas', x => x.routes, v => String(v)], ['Paradas', x => x.stops, v => String(v)], ['Entregadas', x => x.ok, v => String(v)],
       ['Km recorridos', x => x.km, v => n1(v) + ' km'], ['Km por parada', x => x.stops ? x.km / x.stops : 0, v => n1(v) + ' km'], ['Horas de jornada', x => x.min, hm],
       ['Combustible (est.)', x => x.lit, v => n1(v) + ' L'], ['Costo combustible (est.)', x => x.pesos, v => money(v)], ['Combustible cargado', x => x.realP, v => v ? money(v) : '\u2014']];
-    $('cmpOut').innerHTML = `${kpis}
+    $('cmpOut').innerHTML = `<style>.cmpg{display:grid;grid-template-columns:1fr;column-gap:10px}@media (min-width:640px){.cmpg{grid-template-columns:1fr 1fr}}</style>${kpis}<div class="cmpg">
       ${line('Km por d\u00eda', 'km')}
       ${bars('Km recorridos', x => x.km, v => n1(v) + ' km')}
       ${bars('Paradas', x => x.stops, v => String(v))}
@@ -2656,7 +2659,7 @@ ${chart.series.map((s, i) => s.line ? '' : ser(i, s)).join('')}
       ${bars('Horas de jornada', x => x.min, hm)}
       ${bars('Combustible estimado', x => x.pesos, v => money(v))}
       ${line('Paradas por d\u00eda', 'stops')}
-      <details style="${card}"><summary style="cursor:pointer;font-weight:700">\ud83d\udd22 Ver todos los n\u00fameros</summary>
+      </div><details style="${card}"><summary style="cursor:pointer;font-weight:700">\ud83d\udd22 Ver todos los n\u00fameros</summary>
         <div style="overflow-x:auto"><table style="width:100%;font-size:12px;margin-top:6px"><tr><th style="text-align:left;padding:4px">Indicador</th>${S.map((x, i) => `<th style="text-align:right;padding:4px;color:${COL[i % 5]}">${esc(x.l)}</th>`).join('')}</tr>
         ${rows.map(([l, f, fm]) => `<tr style="border-top:1px solid rgba(148,163,184,.25)"><td style="padding:4px">${l}</td>${S.map(x => `<td style="text-align:right;padding:4px;white-space:nowrap">${x.s.days ? fm(f(x.s)) : '\u2014'}</td>`).join('')}</tr>`).join('')}</table></div></details>
       <p style="font-size:11px;opacity:.6;margin-top:8px">\u25b2 / \u25bc comparan <b>${esc(S[0].l)}</b> (azul) contra los dem\u00e1s per\u00edodos. Km oficiales con od\u00f3metro cuando lo anotaste; si no, los calculados por la app.</p>
