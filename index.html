@@ -97,6 +97,11 @@
       <button id="globalBtn" aria-label="Ajustes generales" class="grid h-12 w-12 place-items-center rounded-xl border-2 border-slate-300 text-xl dark:border-slate-700">&#x2699;</button>
       <button class="themeBtn grid h-12 w-12 place-items-center rounded-xl border-2 border-slate-300 text-xl dark:border-slate-700" aria-label="Cambiar tema"></button>
     </header>
+    <div class="flex items-center gap-2 px-3 pb-2">
+      <input id="findQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="&#128269; Buscar cliente o direcci&oacute;n" aria-label="Buscar entregas pasadas" class="h-12 min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-transparent px-3 text-base dark:border-slate-700">
+      <label id="findDayL" class="relative grid h-12 shrink-0 place-items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold dark:border-slate-700" style="min-width:48px"><span id="findDayT">&#128197;</span><input id="findDay" type="date" aria-label="Buscar por fecha" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></label>
+      <button id="findX" aria-label="Borrar b&uacute;squeda" class="h-12 w-10 shrink-0 text-xl font-bold" style="display:none">&#10005;</button>
+    </div>
     <main id="routeList" class="flex-1 overflow-y-auto px-3" style="padding-bottom:120px"></main>
     <footer class="absolute inset-x-0 bottom-0 z-[1000] border-t border-slate-200 bg-white/95 p-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95" style="padding-bottom:max(env(safe-area-inset-bottom),12px)">
       <button id="newRouteBtn" class="flex h-16 w-full items-center justify-center rounded-2xl bg-blue-600 text-lg font-bold text-white active:scale-[.98]">+ Nueva ruta</button>
@@ -238,7 +243,7 @@
   const svcOf = r => { const L = prefs.svcMode !== 'manual' && r.date >= dayStr(0) ? learnedSvc() : null; return L ? L.min : svcManual(r); };   // minutos por parada: de esta ruta, o el que Enrique dej\u00f3 por defecto
   const svcStop = (s, c) => (s.svcMin != null && s.svcMin !== '' ? +s.svcMin : c.svc);
   const LATE = 10;                                       // castigo por minuto de atraso al optimizar
-  const APP_VERSION = 'v80';
+  const APP_VERSION = 'v81';
   const LKEY = 'ruta-enrique-v3';                        // misma clave de siempre: no se pierden rutas
   const DEFAULT_BASE = { address: 'Chile Espa\u00f1a 592', comuna: '\u00d1u\u00f1oa', lat: -33.4497, lng: -70.6036, precise: false };
   const PROMPT_WORD = "PROMPT MAESTRO: GENERACI\u00d3N DE INFORME T\u00c9CNICO SEMANAL DE RUTAS Y DISTRIBUCI\u00d3N\n\nAct\u00faa como un especialista en log\u00edstica, gesti\u00f3n de transporte, planificaci\u00f3n de rutas, distribuci\u00f3n, control de operaciones y an\u00e1lisis de costos operacionales.\n\nVoy a adjuntar un archivo Excel generado por una aplicaci\u00f3n de seguimiento de rutas de reparto. Tu tarea es analizarlo detalladamente y generar un INFORME T\u00c9CNICO PROFESIONAL EN FORMATO WORD (.docx) que complemente el informe original de Excel.\n\nEl documento Word debe tener un enfoque t\u00e9cnico, anal\u00edtico y administrativo. No quiero una simple transcripci\u00f3n de los datos del Excel: necesito explicaciones, interpretaci\u00f3n de resultados, indicadores de rendimiento, identificaci\u00f3n de desviaciones y conclusiones que permitan evaluar la eficiencia de la operaci\u00f3n.\n\n1. CONSERVACI\u00d3N DEL INFORME ORIGINAL\n\n- No modificar, eliminar ni reemplazar el archivo Excel original.\n- Conservar todas las gr\u00e1ficas originales.\n- Incorporar todas las gr\u00e1ficas disponibles en el informe Word.\n- Mantener los datos, fechas, destinos, registros y valores originales.\n- Revisar las hojas, tablas, f\u00f3rmulas, gr\u00e1ficos y registros diarios del archivo.\n- No inventar datos ni completar informaci\u00f3n faltante mediante suposiciones.\n- Si encuentras diferencias entre distintas hojas o indicadores, identificarlas y explicarlas expresamente.\n\n2. ESTRUCTURA DEL INFORME WORD\n\nElabora un documento con presentaci\u00f3n profesional, portada, \u00edndice si corresponde, numeraci\u00f3n de p\u00e1ginas, encabezados, tablas y gr\u00e1ficas.\n\nDebe incluir los siguientes apartados:\n\nA. Identificaci\u00f3n y descripci\u00f3n de la operaci\u00f3n\n\n- Per\u00edodo evaluado.\n- Veh\u00edculo utilizado.\n- Patente y caracter\u00edsticas disponibles.\n- Base de operaciones.\n- Cantidad de rutas realizadas.\n- D\u00edas trabajados.\n- Objetivo del informe.\n\nB. Resumen ejecutivo\n\nPresentar los resultados m\u00e1s importantes de la semana:\n\n- Kil\u00f3metros recorridos.\n- Cantidad de rutas.\n- Cantidad de paradas.\n- Entregas realizadas.\n- Entregas pendientes y no completadas.\n- Tiempo total de operaci\u00f3n.\n- Tiempo efectivo de trabajo.\n- Consumo de combustible.\n- Costo de combustible.\n- Principales incidencias.\n\nExplicar brevemente qu\u00e9 significan estos resultados.\n\nC. An\u00e1lisis de rendimiento de las rutas\n\nAnalizar:\n\n- Distancia total recorrida.\n- Kil\u00f3metros por d\u00eda.\n- Kil\u00f3metros por ruta.\n- Promedio de kil\u00f3metros por parada.\n- Promedio de paradas por ruta.\n- Relaci\u00f3n entre kilometraje y cantidad de entregas.\n- D\u00edas de mayor y menor actividad.\n- Posibles recorridos improductivos.\n- Desviaciones respecto de las distancias planificadas, cuando existan datos.\n\nNo limitarse a presentar n\u00fameros: explicar el comportamiento de la operaci\u00f3n.\n\nD. An\u00e1lisis de paradas y cumplimiento de entregas\n\n- Total de paradas programadas y realizadas, si se dispone de ambos datos.\n- Entregas completadas.\n- Entregas pendientes.\n- Entregas no realizadas.\n- Porcentaje de cumplimiento.\n- Promedio de tiempo por parada, cuando existan datos suficientes.\n- Paradas con demoras.\n- Direcciones con incidencias.\n- Entregas que requieren seguimiento.\n\nIdentificar las causas \u00fanicamente cuando est\u00e9n respaldadas por los registros.\n\nE. Control de jornada laboral: referencia de 42 horas semanales\n\nEste apartado es obligatorio y debe tener especial importancia.\n\nLa jornada semanal de referencia para este control es de 42 horas.\n\nAnalizar y diferenciar:\n\n1. Tiempo total transcurrido.\n2. Tiempo efectivo de trabajo.\n3. Tiempo de descanso y almuerzo.\n4. Tiempo de conducci\u00f3n.\n5. Tiempo de carga, descarga y entregas, cuando est\u00e9 disponible.\n6. Tiempo de espera o inactividad, cuando pueda identificarse.\n\nComparar las horas efectivas de trabajo con las 42 horas semanales.\n\nCalcular y registrar cualquier diferencia con precisi\u00f3n de horas y minutos.\n\nEjemplos:\n\n- 30 minutos adicionales: +00:30.\n- Una hora adicional: +01:00.\n- Una hora y media adicional: +01:30.\n- 30 minutos por debajo: -00:30.\n\nNo redondear las diferencias a horas completas.\n\nPresentar una tabla de control con:\n\n- Jornada de referencia.\n- Tiempo efectivo registrado.\n- Diferencia semanal.\n- Diferencia diaria, si existen datos.\n- Acumulado semanal.\n- Observaciones.\n\nDistinguir claramente el tiempo efectivo de trabajo del tiempo que incluye descansos. No calificar autom\u00e1ticamente como horas extraordinarias el tiempo de descanso o el tiempo total transcurrido. Si los registros no permiten determinar las horas efectivas, indicarlo expresamente.\n\nF. An\u00e1lisis de combustible y costos operacionales\n\nAnalizar:\n\n- Litros consumidos o estimados.\n- Precio por litro.\n- Costo total.\n- Rendimiento en kil\u00f3metros por litro.\n- Costo de combustible por kil\u00f3metro.\n- Consumo por jornada.\n- Diferencias entre consumo estimado y cargas reales.\n- Evoluci\u00f3n del gasto durante la semana.\n\nDistinguir entre:\n\n- Combustible realmente cargado.\n- Combustible realmente consumido, si puede determinarse.\n- Combustible estimado mediante rendimiento te\u00f3rico.\n\nNo confundir el monto de una carga de combustible con el consumo total de la semana.\n\nSi faltan datos para calcular un costo real, presentar una estimaci\u00f3n claramente identificada.\n\nG. An\u00e1lisis de tiempos y productividad\n\nEvaluar:\n\n- Tiempo de conducci\u00f3n.\n- Tiempo entre paradas.\n- Tiempo de atenci\u00f3n por parada.\n- Tiempo de espera.\n- Tiempo improductivo, cuando sea identificable.\n- Relaci\u00f3n entre tiempo empleado y entregas completadas.\n- Productividad diaria y semanal.\n\nIdentificar oportunidades para optimizar los tiempos sin afectar la calidad del servicio.\n\nH. Incidencias y desviaciones\n\nRegistrar y explicar:\n\n- Desviaciones GPS.\n- Entregas realizadas lejos de la direcci\u00f3n registrada.\n- Salidas de ruta.\n- Paradas sin confirmaci\u00f3n.\n- Diferencias de kilometraje.\n- Registros incompletos.\n- Diferencias entre el resumen y el detalle diario.\n\nClasificar las incidencias seg\u00fan su importancia y explicar qu\u00e9 informaci\u00f3n adicional permitir\u00eda aclararlas.\n\nI. Indicadores de gesti\u00f3n (KPI)\n\nIncluir una tabla de indicadores con su resultado, f\u00f3rmula y explicaci\u00f3n.\n\nConsiderar como m\u00ednimo:\n\n- Kil\u00f3metros totales.\n- Entregas completadas.\n- Porcentaje de cumplimiento.\n- Paradas por ruta.\n- Kil\u00f3metros por entrega.\n- Costo por kil\u00f3metro.\n- Rendimiento de combustible.\n- Tiempo promedio por parada.\n- Productividad por hora.\n- Desviaci\u00f3n de jornada frente a 42 horas.\n- Porcentaje de pendientes.\n\nNo calcular indicadores cuando falten datos suficientes. Identificar los que quedan pendientes de medici\u00f3n.\n\nJ. Conclusiones y recomendaciones\n\nRedactar conclusiones t\u00e9cnicas sobre:\n\n- Rendimiento general de la operaci\u00f3n.\n- Eficiencia de las rutas.\n- Cumplimiento de entregas.\n- Uso del tiempo.\n- Consumo y costos.\n- Control de jornada.\n- Incidencias detectadas.\n\nProponer medidas concretas para mejorar la operaci\u00f3n y reducir costos.\n\nK. Anexos\n\nIncluir:\n\n- Gr\u00e1ficas originales del Excel.\n- Tablas de resumen.\n- Detalle diario.\n- Registro de paradas.\n- Incidencias relevantes.\n- Cualquier otro dato que aporte valor al an\u00e1lisis.\n\n3. GR\u00c1FICAS Y PRESENTACI\u00d3N VISUAL\n\nConservar todas las gr\u00e1ficas que existan en el Excel.\n\nAdicionalmente, si los datos lo permiten, puedes crear gr\u00e1ficas t\u00e9cnicas complementarias:\n\n- Kil\u00f3metros por d\u00eda.\n- Paradas y entregas por d\u00eda.\n- Tiempo de trabajo por jornada.\n- Consumo de combustible.\n- Costos diarios.\n- Comparaci\u00f3n entre jornada efectiva y referencia de 42 horas.\n- Relaci\u00f3n entre kil\u00f3metros recorridos y entregas realizadas.\n\nCada gr\u00e1fica debe tener t\u00edtulo, unidades, leyenda y una explicaci\u00f3n de lo que representa.\n\n4. CRITERIOS DE AN\u00c1LISIS Y EXACTITUD\n\nEste punto es fundamental:\n\n- Utiliza exclusivamente los datos disponibles en el Excel para los resultados de la operaci\u00f3n.\n- Comprueba las sumas y los totales.\n- Verifica las f\u00f3rmulas y los valores utilizados.\n- No inventes informaci\u00f3n.\n- No presentes estimaciones como datos reales.\n- No ocultes diferencias entre registros.\n- Si dos hojas presentan valores distintos, muestra ambos y se\u00f1ala la discrepancia.\n- Explica las limitaciones de los datos.\n- Diferencia claramente los hechos registrados de las interpretaciones y recomendaciones.\n- Utiliza pesos chilenos (CLP), kil\u00f3metros, litros y horas.\n- Presenta las diferencias de tiempo en horas y minutos.\n\n5. FORMATO DEL DOCUMENTO\n\nEl Word debe tener:\n\n- Apariencia de informe corporativo y t\u00e9cnico.\n- Redacci\u00f3n formal, clara y profesional.\n- Terminolog\u00eda propia de log\u00edstica y distribuci\u00f3n.\n- Portada profesional.\n- T\u00edtulos y subt\u00edtulos organizados.\n- Tablas legibles.\n- Gr\u00e1ficas bien dimensionadas.\n- Numeraci\u00f3n de p\u00e1ginas.\n- Encabezado y pie de p\u00e1gina.\n- Conclusiones desarrolladas.\n- Recomendaciones concretas.\n\nEvita textos excesivamente generales o repetitivos. Cada apartado debe aportar informaci\u00f3n \u00fatil para comprender y evaluar el desempe\u00f1o de la operaci\u00f3n.\n\n6. ENTREGA FINAL\n\nGenera y entrega:\n\n1. Un documento Word (.docx) descargable, con el informe t\u00e9cnico completo.\n2. Conserva intacto el archivo Excel original.\n3. No sustituyas el Excel por el Word.\n4. El Word debe ser un documento independiente y complementario, preparado para presentaci\u00f3n a jefatura o administraci\u00f3n.\n\nIMPORTANTE: Antes de finalizar, verifica que el documento Word contenga todas las secciones, tablas y gr\u00e1ficas, que los c\u00e1lculos sean consistentes y que el control de las 42 horas semanales est\u00e9 correctamente desarrollado.\n\nEl resultado debe parecer un informe elaborado por un analista profesional de log\u00edstica y operaciones, no una simple exportaci\u00f3n autom\u00e1tica de una aplicaci\u00f3n de reparto.";   // prompt del informe t\u00e9cnico en Word (para pegarlo en Claude con el Excel)
@@ -823,6 +828,55 @@
   const openToday = () => openRoute(todayRoute().id);
 
   // ---------- Lista de rutas ----------
+  // ---------- Buscar entregas pasadas (cliente, direcci\u00f3n, nota, quien recibi\u00f3 o fecha) ----------
+  const findDates = {};
+  const dateWords = d => findDates[d] || (findDates[d] = (() => { const t = dateObj(d), D = t.getDate(), M2 = t.getMonth() + 1, Y = t.getFullYear();
+    return norm(`${t.toLocaleDateString('es-CL', { weekday: 'long' })} ${D} ${t.toLocaleDateString('es-CL', { month: 'long' })} ${Y} ${pad(D)}-${pad(M2)}-${Y} ${D}-${M2}-${Y} ${pad(D)}/${pad(M2)}/${Y} ${D}/${M2}/${Y}`); })());
+  function findStops(q, day) {
+    const toks = norm(q).split(/[\s,]+/).filter(t => t && !['de', 'del', 'el', 'la', 'los', 'las'].includes(t)), out = [];
+    for (const r of Object.values(routes)) {
+      if (!r.date || (day && r.date !== day)) continue;
+      r.stops.forEach((s, i) => {
+        const hay = norm([s.customerName, s.address, s.comuna, s.notes, s.customerPhone, s.pod?.recipient, s.pod?.note, isBaseStop(s) ? 'base' : ''].filter(Boolean).join(' ')) + ' ' + dateWords(r.date);
+        // un n\u00famero corto (ej. "23") tiene que ser la palabra completa: que no calce con "Pocuro 2310"
+        if (toks.every(t => /^\d{1,2}$/.test(t) ? hay.split(/[^a-z0-9]+/).some(w => w === t || (w.length === 2 && +w === +t)) : hay.includes(t))) out.push({ r, s, i });
+      });
+    }
+    return out.sort((a, b) => b.r.date.localeCompare(a.r.date) || (b.s.doneMin ?? b.s.etaMin ?? 0) - (a.s.doneMin ?? a.s.etaMin ?? 0));
+  }
+  const findState = s => s.status === 'delivered' ? ['\u2705 Entregada', '#16a34a'] : s.status === 'failed' ? ['\u274c No entregada', '#dc2626'] : ['\u23f3 Sin marcar', '#d97706'];
+  function renderFind() {
+    const all = findStops(ui.q || '', ui.qDay), L = all.slice(0, 150);
+    let last = null;
+    const n = new Set(all.map(x => x.r.date)).size;
+    $('routeList').innerHTML = `<p class="mt-3 px-1 text-sm font-semibold text-slate-500">${all.length ? `${all.length} parada${all.length === 1 ? '' : 's'} en ${n} d\u00eda${n === 1 ? '' : 's'}${all.length > L.length ? ' \u00b7 se muestran las 150 m\u00e1s recientes' : ''}` : 'No encontr\u00e9 paradas con esa b\u00fasqueda. Prueba con menos palabras o borra la fecha.'}</p>`
+      + L.map(({ r, s, i }) => { const st = findState(s), h = r.date !== last ? `<h2 class="mb-2 mt-4 px-1 text-sm font-bold uppercase tracking-wide text-slate-500">${esc(dateLabel(r.date))} \u00b7 ${r.date.slice(0, 4)}</h2>` : ''; last = r.date;
+        return `${h}<button data-find="${r.id}|${s.id}" class="mb-2 w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-left active:scale-[.99] dark:border-slate-800 dark:bg-slate-900">
+          <span class="block text-lg font-bold leading-tight">${esc(stopTitle(s))}</span>
+          <span class="mt-1 block text-sm text-slate-600 dark:text-slate-400">${esc(fullAddress(s))}</span>
+          <span class="mt-1 block text-sm font-bold" style="color:${st[1]}">${st[0]}${s.status !== 'pending' && s.doneMin != null ? ` a las ${hhmm(s.doneMin)}` : ''}${s.photos?.length ? ` \u00b7 \ud83d\udcf7 ${s.photos.length}` : ''}</span>
+          ${s.notes ? `<span class="mt-1 block text-sm">\ud83d\udcdd ${esc(s.notes)}</span>` : ''}</button>`; }).join('');
+  }
+  // Ficha de una entrega pasada: solo para mirar, no cambia nada del registro
+  async function openFound(rid, sid) {
+    const r = routes[rid], s = r && r.stops.find(x => x.id === sid); if (!s) return;
+    const st = findState(s), est = s.plannedMin ?? s.etaMin, t = dateObj(r.date).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const row = (k, v) => v ? `<div class="flex gap-3 p-3 text-sm"><span class="shrink-0 font-semibold text-slate-500" style="width:92px">${k}</span><span class="min-w-0 flex-1">${v}</span></div>` : '';
+    sheet(`${head(esc(stopTitle(s)))}
+      <p class="font-bold" style="color:${st[1]}">${st[0]}${s.status !== 'pending' && s.doneMin != null ? ` a las ${hhmm(s.doneMin)}` : ''}</p>
+      <div class="mt-3 divide-y divide-slate-200 rounded-xl border-2 border-slate-200 dark:divide-slate-800 dark:border-slate-700">
+        ${row('Fecha', esc(t.charAt(0).toUpperCase() + t.slice(1)))}${row('Direcci\u00f3n', esc(fullAddress(s)))}${row('Parada', `${r.stops.indexOf(s) + 1} de ${r.stops.length}`)}
+        ${row('Estimada', est != null ? hhmm(est) : '')}${row('Recibi\u00f3', esc(s.pod?.recipient || ''))}${row('Motivo', esc(s.pod?.reasonLabel || ''))}
+        ${row('Notas', esc([s.notes, s.pod?.note].filter(Boolean).join(' \u00b7 ')))}${row('Tel\u00e9fono', esc(s.customerPhone || ''))}</div>
+      <div id="fdPhotos" class="mt-3 flex flex-wrap gap-2"></div>
+      <button id="fdOpen" class="mt-4 h-14 w-full rounded-2xl bg-blue-600 text-lg font-bold text-white">\ud83d\udcc2 Abrir la ruta de ese d\u00eda</button>`);
+    $('fdOpen').onclick = () => { closeModal(); openRoute(rid); };
+    let lost = 0;
+    for (const id of s.photos || []) { const ph = await getPhoto(id).catch(() => null), box = $('fdPhotos'); if (!box) return;
+      if (!ph) { lost++; continue; }
+      const im = document.createElement('img'); im.src = URL.createObjectURL(ph.blob); im.alt = 'Foto de la entrega'; im.style.cssText = 'width:100%;border-radius:12px'; box.appendChild(im); }
+    if (lost && $('fdPhotos')) $('fdPhotos').insertAdjacentHTML('beforeend', `<p class="text-xs text-slate-500">${lost} foto${lost === 1 ? '' : 's'} ya se borr\u00f3 del tel\u00e9fono (duran ${PHOTO_DAYS} d\u00edas).</p>`);
+  }
   function renderList() {
     $('baseInfo').textContent = `\ud83c\udfe0 Base: ${fullAddress(prefs.base)}`;
     const arr = Object.values(routes).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
@@ -832,6 +886,7 @@
         <p class="mt-1 text-slate-600 dark:text-slate-400">Toca <b>+ Nueva ruta</b>. Puedes tener varias por d\u00eda.</p></div>`;
       return;
     }
+    if (ui.q || ui.qDay) return renderFind();
     // Carpetas por mes: el mes actual (y lo futuro) abierto; los meses terminados quedan en carpetas "Noviembre 2026"
     let html = '', lastDate = null, lastMonth = null;
     const curMonth = dayStr(0).slice(0, 7), openM = ui.openMonths || (ui.openMonths = new Set());
@@ -3226,7 +3281,7 @@ ${imgs.map((_, i) => `<Relationship Id="rIdI${i + 1}" Type="http://schemas.openx
     const items = [
       ['newroute', '\u2795', 'Nueva ruta (Ruta 2, Ruta 3\u2026)'], ['share', '\ud83d\udd17', 'Compartir copia de la ruta'], ['transfer', '\u2195', 'Transferir paradas a otra ruta'], ['copy', '\ud83d\udccb', 'Copiar paradas al portapapeles'],
       ['reopt', '\ud83d\udd04', 'Volver a optimizar la ruta'], ['scan', '\ud83d\udcf7', 'Escanear manifiesto de ruta'], ['import', '\ud83d\udcc4', 'Importar manifiesto de ruta'],
-      ['print', '\ud83d\udda8', 'Imprimir ruta / Hoja del d\u00eda (PDF)'], ['xlsx', '\ud83d\udcca', 'Informes Excel: diario, semanal y mensual'], ['backup', '\ud83d\udcbe', 'Respaldar mis datos (guardar en Drive)'], ['restore', '\ud83d\udce5', 'Restaurar respaldo'], ['delete', '\ud83d\uddd1', 'Eliminar paradas\u2026'], ['deleteAll', '\u26d4', 'Eliminar TODAS las paradas'],
+      ['print', '\ud83d\udda8', 'Imprimir ruta / Hoja del d\u00eda (PDF)'], ['find', '\ud83d\udd0d', 'Buscar una entrega pasada'], ['xlsx', '\ud83d\udcca', 'Informes Excel: diario, semanal y mensual'], ['backup', '\ud83d\udcbe', 'Respaldar mis datos (guardar en Drive)'], ['restore', '\ud83d\udce5', 'Restaurar respaldo'], ['delete', '\ud83d\uddd1', 'Eliminar paradas\u2026'], ['deleteAll', '\u26d4', 'Eliminar TODAS las paradas'],
     ];
     sheet(`${head('Acciones de la ruta')}<div class="divide-y divide-slate-200 dark:divide-slate-800">
       ${items.map(([k, i, l]) => `<button data-menu="${k}" class="flex w-full items-center gap-4 py-4 text-left text-lg font-semibold ${k.startsWith('delete') ? 'text-red-600' : ''}"><span class="w-8 text-center text-2xl">${i}</span>${l}</button>`).join('')}</div>`);
@@ -3243,6 +3298,7 @@ ${imgs.map((_, i) => `<Relationship Id="rIdI${i + 1}" Type="http://schemas.openx
     if (k === 'import') return openImport(false);
     if (k === 'print') return openSheet();
     if (k === 'xlsx') return openReports();
+    if (k === 'find') { goList(); $('findQ').focus(); return; }
     if (k === 'backup') return backupData();
     if (k === 'restore') return openRestore();
     if (k === 'delete') return openDeleteMenu(r);
@@ -3441,7 +3497,16 @@ ${imgs.map((_, i) => `<Relationship Id="rIdI${i + 1}" Type="http://schemas.openx
     const t = $('toast'); t.textContent = msg; t.style.opacity = '1'; t.style.transform = 'translateY(0)';
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; }, 3000);
   }
+  const findGo = () => { ui.q = $('findQ').value.trim(); ui.qDay = $('findDay').value;
+    $('findDayT').textContent = ui.qDay ? dateObj(ui.qDay).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }).replace('.', '') : '\ud83d\udcc5';
+    $('findX').style.display = ui.q || ui.qDay ? '' : 'none'; $('routeList').scrollTop = 0; renderList(); };
+  let findT; $('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(findGo, 200); };
+  $('findQ').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); findGo(); } };
+  $('findDay').onchange = findGo;
+  $('findDay').onclick = e => { try { e.target.showPicker(); } catch {} };
+  $('findX').onclick = () => { $('findQ').value = ''; $('findDay').value = ''; findGo(); };
   $('routeList').addEventListener('click', e => {
+    const fd = e.target.closest('[data-find]'); if (fd) { const [a, b] = fd.dataset.find.split('|'); openFound(a, b); return; }
     const f = e.target.closest('[data-month]');
     if (f) { const m = f.dataset.month, o = ui.openMonths || (ui.openMonths = new Set()); o.has(m) ? o.delete(m) : o.add(m); renderList(); return; }
     const mr = e.target.closest('[data-mrep]'); if (mr) { const [a, b] = monthSpan(mr.dataset.mrep); exportPeriod(null, [a, b], { per: 'Mensual' }); return; }
